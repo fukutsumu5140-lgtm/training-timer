@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="トレーニング">
+<meta name="theme-color" content="#0f1419">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>トレーニングタイマー＆記録</title>
+<style>
+:root{--bg:#0f1419;--card:#1a212b;--card2:#232c38;--tx:#e8edf3;--sub:#8a97a8;--ac:#4cc38a;--ac2:#f5a623;--rest:#4aa3ff;--danger:#ef5b5b;--bd:#2b3644}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 90px}
+h1{font-size:18px;margin:6px 0 12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;z-index:5}
+nav button{flex:1;padding:12px 0 14px;background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer}
+nav button.on{color:var(--ac);font-weight:700}
+nav button span{display:block;font-size:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 4px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:14px;cursor:pointer}
+.seg button.on{background:var(--ac);color:#08140e;font-weight:700}
+label{display:block;font-size:12px;color:var(--sub);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:16px;font-family:inherit}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.btn{padding:12px;border:0;border-radius:12px;background:var(--ac);color:#08140e;font-weight:700;font-size:16px;cursor:pointer;width:100%}
+.btn.sec{background:var(--card2);color:var(--tx)}
+.btn.warn{background:var(--danger);color:#fff}
+.btn.sm{padding:8px 12px;font-size:13px;width:auto;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{padding:8px 14px;border-radius:20px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:14px;cursor:pointer}
+.big{font-size:84px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0 4px}
+.phase{text-align:center;font-size:20px;font-weight:700;letter-spacing:.05em}
+.info{text-align:center;color:var(--sub);font-size:14px;margin-bottom:10px;min-height:20px}
+.bar{height:8px;border-radius:4px;background:var(--card2);overflow:hidden;margin:10px 0 14px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s linear}
+.stage.work .big,.stage.work .phase{color:var(--ac)}
+.stage.rest .big,.stage.rest .phase{color:var(--rest)}
+.stage.prep .big,.stage.prep .phase{color:var(--ac2)}
+.stage.done .phase{color:var(--ac2)}
+.prev{background:var(--card2);border-left:3px solid var(--ac2);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--tx);margin:8px 0}
+.sets{margin:8px 0}
+.setrow{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:15px}
+.setrow button{background:none;border:0;color:var(--danger);font-size:18px;cursor:pointer}
+.log{border-bottom:1px solid var(--bd);padding:10px 0}
+.log:last-child{border:0}
+.log .h{display:flex;justify-content:space-between;align-items:center}
+.log .t{font-weight:700}.log .s{color:var(--sub);font-size:13px;margin-top:3px}
+.date{color:var(--ac2);font-size:13px;font-weight:700;margin:14px 0 4px}
+.del{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;text-decoration:underline}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stat{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--ac)}.stat span{font-size:11px;color:var(--sub)}
+.empty{color:var(--sub);text-align:center;padding:24px 0;font-size:14px}
+svg text{fill:var(--sub);font-size:10px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ac);color:#08140e;padding:10px 18px;border-radius:20px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.hide{display:none}
+.totval{text-align:center;margin:4px 0 6px}.totval b{font-size:56px;font-weight:800;color:var(--ac)}.totval span{font-size:20px;color:var(--sub);margin-left:4px}
+input[type=range]{-webkit-appearance:none;appearance:none;padding:0;height:44px;background:none;border:0}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--card2)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var(--card2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--ac);border:3px solid #08140e;margin-top:-12px}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--ac);border:3px solid #08140e}
+
+/* ---- ホーム・共通の戻るボタン ---- */
+.top{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.top h1{margin:0;flex:1}
+.back{flex:none;padding:6px 12px;border-radius:16px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:13px;cursor:pointer}
+#home .wrap{padding-bottom:30px}
+#home h1{font-size:22px;margin:24px 0 18px}
+.homebtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;width:100%;min-height:34vh;margin-bottom:14px;padding:24px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-family:inherit;text-align:left;cursor:pointer}
+.homebtn .ic{font-size:46px;line-height:1}
+.homebtn b{font-size:28px}
+.homebtn small{font-size:14px;color:var(--sub)}
+.homebtn:focus-visible,.btn:focus-visible,.chip:focus-visible,nav button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#goRun b{color:var(--ac)} #goGym b{color:var(--ac2)}
+
+/* ---- ランニング ---- */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--card2);border-radius:10px;padding:8px 10px;text-align:left}
+.tile .k{font-size:11px;color:var(--sub)}
+.pbig{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--bd)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font-size:11px;color:var(--sub);font-weight:500}
+.scroll{overflow:auto;max-height:340px}
+.note{font-size:12px;color:var(--sub);margin:8px 0 0}
+.good{color:var(--ac)} .bad{color:var(--ac2)}
+.hms{display:flex;align-items:center;gap:4px;color:var(--sub)}
+.hms input{width:64px;padding:10px 6px;text-align:center}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--bd);border-radius:999px;padding:0 8px;color:var(--sub)}
+#pn-chart text{font-size:11px}
+details summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+@media (max-width:420px){.big{font-size:68px}.homebtn{min-height:30vh}}
+@media (prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<!-- ============ 筋トレ ============ -->
+<div id="app-gym">
+<div class="wrap">
+<div class="top"><h1>🏋️ トレーニングタイマー＆記録</h1></div>
+
+<!-- ============ タイマー ============ -->
+<section id="v-timer">
+  <div class="card stage" id="stage">
+    <div class="phase" id="phase">待機中</div>
+    <div class="big" id="big">00:00</div>
+    <div class="info" id="info"></div>
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="row">
+      <button class="btn" id="bStart">スタート</button>
+      <button class="btn sec" id="bReset">リセット</button>
+    </div>
+  </div>
+
+  <p class="note" style="margin:-4px 2px 12px">運動を最後まで終えた回は自動で記録されます。途中でやめても残ります。</p>
+
+  <div class="card hide" id="doneBox"></div>
+
+  <div class="card" id="cfg-menu">
+    <label>保存したメニュー</label>
+    <div class="chips" id="menuChips"></div>
+    <label>メニュー名</label>
+    <input type="text" id="mName" placeholder="例：自宅筋トレ 朝" autocomplete="off">
+    <label>種目（上から順に実行）</label>
+    <div id="mSteps"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sec sm" id="mAdd" style="width:100%">＋ 種目を追加</button>
+    </div>
+    <label>過去の種目から追加（タップで追加）</label>
+    <div class="chips" id="pastChips"></div>
+    <datalist id="pastNames"></datalist>
+    <div class="row">
+      <div><label>開始前の準備(秒)</label><input type="number" id="mPrep" min="0" value="5" inputmode="numeric"></div>
+      <div></div>
+    </div>
+    <div class="info" id="mTotal" style="margin-top:10px"></div>
+    <div class="row">
+      <button class="btn" id="mSave">保存</button>
+      <button class="btn sec hide" id="mSaveAs">別名で保存</button>
+      <button class="btn sec" id="mNew">新規</button>
+      <button class="btn sec hide" id="mDel">削除</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============ 記録 ============ -->
+<section id="v-rec" class="hide">
+  <div class="card">
+    <label>日付</label>
+    <input type="date" id="rDate">
+
+    <div id="f-gym">
+      <label>種目</label>
+      <input type="text" id="gName" list="gNames" placeholder="例：ベンチプレス" autocomplete="off">
+      <datalist id="gNames"></datalist>
+      <label>タグ（任意・複数選択可）</label>
+      <input type="hidden" id="gTag">
+      <div class="chips" id="gTagChips" style="margin:6px 0 2px"></div>
+      <div class="prev hide" id="gPrev"></div>
+      <div class="row">
+        <div><label>重量(kg)</label><input type="number" id="gW" step="0.5" min="0" inputmode="decimal"></div>
+        <div><label>回数</label><input type="number" id="gR" min="1" inputmode="numeric"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn sec" id="bAddSet">＋ セットを追加</button></div>
+      <div class="sets" id="gSets"></div>
+    </div>
+
+    <label>メモ（任意）</label>
+    <textarea id="rMemo" rows="2" placeholder="調子・フォームなど"></textarea>
+    <div style="margin-top:12px"><button class="btn" id="bSave">記録を保存</button></div>
+  </div>
+</section>
+
+<!-- ============ 履歴 ============ -->
+<section id="v-hist" class="hide">
+  <div class="chips" id="tagFilter"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <div id="gSel"><select id="gChartName"></select></div>
+    <div id="chart" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><div id="list"></div></div>
+  <div class="card">
+    <div class="info">データはこの端末のブラウザ内に保存されます。</div>
+    <div class="row"><button class="btn sec sm" id="bExport">データをコピー</button><button class="btn sec sm" id="bImport">貼り付けて復元</button></div>
+    <textarea id="ioArea" rows="3" class="hide" style="margin-top:8px" placeholder="ここにデータを貼り付けて「復元する」"></textarea>
+    <button class="btn sm hide" id="bDoImport" style="margin-top:8px">復元する</button>
+  </div>
+</section>
+
+<!-- ============ 設定 ============ -->
+<section id="v-set" class="hide">
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:4px">🏷 タグの管理</div>
+    <div class="info" style="text-align:left;margin-bottom:8px">ここで追加したタグを、メニューの種目や記録でボタンから選べます。</div>
+    <div class="row"><input type="text" id="newTag" placeholder="新しいタグ（例：脚、体幹）" autocomplete="off" style="flex:3"><button class="btn sm" id="bAddTag" style="flex:1">追加</button></div>
+    <div id="tagMgr" style="margin-top:12px"></div>
+  </div>
+  <div class="card"><div class="info" id="syncSt" role="status">保存先: この端末のブラウザ内(他の端末とは共有されません)</div></div>
+</section>
+</div>
+
+<nav id="nav">
+  <button data-v="timer" class="on"><span>⏱</span>メニュー</button>
+  <button data-v="rec"><span>✏️</span>記録</button>
+  <button data-v="hist"><span>📈</span>履歴</button>
+  <button data-v="set"><span>⚙️</span>設定</button>
+</nav>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+
+/* ---- storage (localStorage, fallback to memory) ---- */
+const mem={};
+const st={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const parseTags=v=>[...new Set(String(v||'').split(/[,、，・\s]+/).map(x=>x.trim()).filter(Boolean))];
+const tagsOf=o=>Array.isArray(o.tags)?o.tags:(o.tag?[o.tag]:[]);
+let logs=st.get('tt_logs',[]);
+logs.forEach(l=>{if(l.type==='gym'){l.tags=tagsOf(l);delete l.tag}});
+/* ---- 同期の土台(claude.ai上でだけ有効) ---- */
+const Sync={on:false,col:null,remote:{},sig:{},busy:false,again:false,timer:null,last:0,minGap:8000};
+let delMap=st.get('tt_deleted',{});if(Array.isArray(delMap))delMap={};
+const saveDel=()=>st.set('tt_deleted',delMap);
+const logSig=l=>{const r={...l};delete r.u;return JSON.stringify(r)};
+logs.forEach(l=>{Sync.sig[l.id]=logSig(l)});
+function stampLogs(){logs.forEach(l=>{const j=logSig(l);if(Sync.sig[l.id]!==j){l.u=Date.now();Sync.sig[l.id]=j}})}
+function markDeleted(l){if(!l)return;delMap[l.id]=String(l.date||'').slice(0,7);saveDel()}
+const prefsTs=()=>+st.get('tt_prefs_ts',0)||0;
+function prefsChanged(){st.set('tt_prefs_ts',Date.now());syncSoon()}
+function syncSoon(){if(!Sync.on||Sync.timer)return;const wait=Math.max(1200,Sync.minGap-(Date.now()-Sync.last));Sync.timer=setTimeout(()=>{Sync.timer=null;flushSync()},wait)}
+const saveLogs=()=>{stampLogs();st.set('tt_logs',logs);syncSoon()};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}
+
+/* ---- nav ---- */
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  $$('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['timer','rec','hist','set'].forEach(v=>$('#v-'+v).classList.toggle('hide',v!==b.dataset.v));
+  if(b.dataset.v==='timer'&&typeof renderMenu==='function')renderMenu();if(b.dataset.v==='set')renderTagMgr();if(b.dataset.v==='hist')renderHist(); if(b.dataset.v==='rec')refreshPrev();
+};
+
+/* ---- audio ---- */
+let ac=null;
+function beep(freq=880,dur=.15,vol=.3){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.type='sine';
+    g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}catch(e){}
+}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+let wl=null;
+async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function unlock(){try{wl&&wl.release();wl=null}catch(e){}}
+
+/* ---- timer ---- */
+let draft=[{name:'スクワット',tags:[],w:30,r:10,reps:5,sets:3,sr:60},{name:'腕立て伏せ',tags:[],w:30,r:10,reps:5,sets:3,sr:60}], curMenuId=null;
+const normStep=s=>{s=s.reps!==undefined?s:{name:s.name,w:s.w,r:s.r,reps:s.n||1,sets:1,sr:s.r};s.tags=tagsOf(s);delete s.tag;return s};
+let sessStart=0,sessMs=0,sess=null;
+let mode='menu', phases=[], idx=0, endAt=0, remMs=0, running=false, tick=null, lastBeep=-1;
+const stage=$('#stage');
+
+function build(){
+  if(mode==='menu'){
+    phases=[];const p=Math.max(0,+$('#mPrep').value||0),N=draft.length;
+    if(p)phases.push({k:'prep',l:'準備',sec:p,next:N?draft[0].name:''});
+    draft.forEach((s,i)=>{for(let k=1;k<=s.sets;k++)for(let j=1;j<=s.reps;j++){
+      const base={ex:i+1,exOf:N,set:k,of:s.sets,rep:j,repOf:s.reps};
+      phases.push({...base,k:'work',l:s.name||('種目'+(i+1)),sec:Math.max(1,s.w)});
+      const lastRep=j===s.reps,lastSet=k===s.sets,lastEx=i===N-1;
+      if(!lastRep){if(s.r>0)phases.push({...base,k:'rest',l:'休憩',sec:s.r})}
+      else if(!(lastSet&&lastEx)){if(s.sr>0)phases.push({...base,k:'rest',l:lastSet?'種目間の休憩':'セット間休憩',sec:s.sr})}
+    }});
+    for(let i=0;i<phases.length;i++){const nx=phases.slice(i+1).find(x=>x.k==='work');if(nx&&phases[i].k!=='work')phases[i].next=nx.l+(nx.set>1?'':'')}
+    if(!phases.length)phases=[{k:'rest',l:'種目を追加してください',sec:1}];
+    return;
+  }
+}
+function alarm(){
+  for(let i=0;i<4;i++){setTimeout(()=>beep(1000,.2,.5),i*900);setTimeout(()=>beep(1300,.4,.5),i*900+250)}vib([300,100,300,100,500,200,500]);
+}
+function show(){
+  const ph=phases[idx];if(!ph)return;
+  const rem=running?Math.max(0,endAt-Date.now()):remMs;
+  $('#big').textContent=fmt(rem/1000);
+  $('#phase').textContent=ph.l;
+  stage.className='card stage '+ph.k;
+  $('#info').textContent=(ph.ex?`種目 ${ph.ex}/${ph.exOf}　セット ${ph.set}/${ph.of}　回数 ${ph.rep}/${ph.repOf}`:'')+(ph.next?`${ph.ex?'　｜　':''}次：${ph.next}`:'');
+  $('#pbar').style.width=(100-rem/(ph.sec*1000)*100)+'%';
+  $('#pbar').style.background=ph.k==='rest'?'var(--rest)':ph.k==='prep'?'var(--ac2)':'var(--ac)';
+}
+function startTimer(){
+  if(running)return;
+  if(!phases.length||idx>=phases.length)resetTimer();
+  if(!remMs)remMs=phases[idx].sec*1000;
+  endAt=Date.now()+remMs;running=true;lastBeep=-1;lock();beep(660,.1);sessStart=Date.now();if(!sess)sess=newSession();$('#doneBox').classList.add('hide');
+  $('#bStart').textContent='一時停止';tick=setInterval(loop,100);show();
+}
+function pauseTimer(){
+  remMs=Math.max(0,endAt-Date.now());sessMs+=Date.now()-sessStart;running=false;saveSession(false);clearInterval(tick);$('#bStart').textContent='再開';unlock();show();
+}
+function loop(){
+  const rem=endAt-Date.now(),s=Math.ceil(rem/1000);
+  if(s<=3&&s>=1&&s!==lastBeep){lastBeep=s;beep(700,.1)}
+  if(rem<=0){
+    countRep(phases[idx]);
+    idx++;lastBeep=-1;
+    if(idx>=phases.length){finish();return}
+    const p=phases[idx];remMs=p.sec*1000;endAt=Date.now()+remMs;
+    beep(p.k==='work'?1200:600,.35,.4);vib(p.k==='work'?[200,80,200]:[300]);
+  }
+  show();
+}
+/* 運動を1回終えるたびに保存するので、途中でやめても閉じても記録が残る */
+function newSession(){
+  const base=Date.now();
+  return {date:today(),menu:$('#mName').value.trim()||'メニュー',steps:draft.map((s,i)=>{
+    const name=s.name||('種目'+(i+1)),last=lastOf(name),w=last&&last.sets.length?last.sets[last.sets.length-1].w:0;
+    return {id:base+i,name,w,tags:s.tags&&s.tags.length?[...s.tags]:(last?[...tagsOf(last)]:[]),done:[],saved:false};
+  })};
+}
+function sessDur(){return fmt((sessMs+(running?Date.now()-sessStart:0))/1000)}
+function saveSession(complete){
+  if(!sess)return;
+  const menuName=sess.menu,dur=sessDur();
+  sess.steps.forEach(a=>{
+    const reps=a.done.filter(Boolean);if(!reps.length)return;
+    const sets=reps.map(r=>({w:a.w,r})),memo=`タイマー自動記録${complete?'':'（途中まで）'}：${menuName}（所要 ${dur}）`;
+    const l=logs.find(x=>x.id===a.id);
+    if(l){l.sets=sets;l.memo=memo}
+    else if(!a.saved){logs.push({id:a.id,type:'gym',date:sess.date,name:a.name,tags:a.tags,sets,memo});a.saved=true}
+  });
+  saveLogs();
+}
+function countRep(ph){
+  if(!sess||ph.k!=='work')return;
+  const a=sess.steps[ph.ex-1];if(!a)return;
+  a.done[ph.set-1]=(a.done[ph.set-1]||0)+1;saveSession(false);
+}
+function showDone(complete){
+  const list=sess?sess.steps.filter(a=>a.done.length&&logs.some(l=>l.id===a.id)):[];
+  if(!list.length)return;
+  const box=$('#doneBox');
+  box.innerHTML=`<div style="font-weight:700;margin-bottom:6px">✅ ${complete?'記録に追加しました':'終えた分を記録しました'}（所要 ${sessDur()}）</div><div class="info" style="text-align:left;margin-bottom:8px">重量を入れると記録に反映できます（空欄・0は自重）。</div>`+
+    list.map((a,i)=>`<div class="setrow"><span>${esc(a.name)}<br><small style="color:var(--sub)">${a.done.filter(Boolean).map(r=>r+'回').join(' / ')}</small></span><span style="display:flex;align-items:center;gap:6px"><input type="number" data-w="${i}" value="${a.w||''}" placeholder="0" step="0.5" min="0" inputmode="decimal" style="width:80px;padding:6px"> kg</span></div>`).join('')+
+    `<button class="btn sm" id="bDoneW" style="margin-top:8px;width:100%">重量を記録に反映</button>`;
+  box.classList.remove('hide');
+  $('#bDoneW').onclick=()=>{
+    list.forEach((a,i)=>{const w=parseFloat(box.querySelector('[data-w="'+i+'"]').value)||0;const l=logs.find(x=>x.id===a.id);if(l){l.sets=l.sets.map(x=>({w,r:x.r}));a.w=w}});
+    saveLogs();toast('重量を反映しました ✓')};
+}
+function finish(){
+  sessMs+=Date.now()-sessStart;clearInterval(tick);running=false;remMs=0;unlock();
+  alarm();saveSession(true);showDone(true);sess=null;
+  stage.className='card stage done';$('#phase').textContent='完了！';$('#big').textContent='00:00';$('#info').textContent='お疲れさまでした 🎉';$('#pbar').style.width='100%';
+  $('#bStart').textContent='もう一度';idx=0;
+}
+function resetTimer(){
+  clearInterval(tick);if(running){sessMs+=Date.now()-sessStart;running=false}unlock();
+  if(sess){saveSession(false);showDone(false);sess=null}
+  idx=0;remMs=0;sessMs=0;
+  $('#bStart').classList.remove('warn');$('#bStart').textContent='スタート';
+  build();remMs=phases[0].sec*1000;$('#pbar').style.width='0';
+  $('#big').textContent=fmt(remMs/1000);
+  stage.className='card stage '+phases[0].k;$('#phase').textContent=phases[0].l+'（待機中）';
+  const f=phases[0];$('#info').textContent=mode==='menu'?(f.k==='prep'&&f.next?'最初の種目：'+f.next:''):'';
+}
+$('#bStart').onclick=()=>{ if(running)pauseTimer(); else{ if($('#bStart').textContent==='もう一度')resetTimer(); startTimer(); } };
+$('#bReset').onclick=resetTimer;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running)lock()});
+/* ---- menu (saved routines) ---- */
+let menus=st.get('tt_menus',[]);menus.forEach(m=>{m.steps=m.steps.map(normStep)});
+let tagMaster=st.get('tt_tags',null);
+if(!Array.isArray(tagMaster)){tagMaster=[...new Set([...logs.filter(l=>l.type==='gym').flatMap(tagsOf),...menus.flatMap(m=>m.steps.flatMap(x=>x.tags||[]))])];st.set('tt_tags',tagMaster)}
+const saveTags=()=>{st.set('tt_tags',tagMaster);prefsChanged()};
+const saveMenus=()=>{st.set('tt_menus',menus);prefsChanged()};
+function stepsHtml(){
+  const f=(lab,k,v,min)=>`<div><label>${lab}</label><input type="number" data-f="${k}" min="${min}" value="${v}" inputmode="numeric"></div>`;
+  return draft.map((s,i)=>`<div class="card" style="padding:10px;margin-bottom:8px;background:var(--card2)" data-i="${i}">
+    <div class="row" style="align-items:center"><input type="text" data-f="name" list="pastNames" value="${esc(s.name)}" placeholder="種目名（例：スクワット）" style="flex:3">
+    <button class="chip" data-a="up" style="flex:none;padding:6px 10px">▲</button><button class="chip" data-a="dn" style="flex:none;padding:6px 10px">▼</button><button class="chip" data-a="rm" style="flex:none;padding:6px 10px;color:var(--danger)">✕</button></div>
+    <label>タグ（複数選択可）</label>
+    <input type="hidden" data-f="tags" value="${esc((s.tags||[]).join('、'))}">
+    <div class="chips" style="margin:6px 0 2px">${!allTags().length?'<span class="info" style="margin:0">「設定」タブでタグを追加できます</span>':''}${allTags().map(t=>`<button class="chip" data-tg="${esc(t)}" style="padding:4px 10px;font-size:12px;${(s.tags||[]).includes(t)?'border-color:var(--ac);color:var(--ac)':''}">${esc(t)}</button>`).join('')}</div>
+    <div class="row">${f('運動(秒)','w',s.w,1)}${f('休憩(秒)','r',s.r,0)}${f('1セットの回数','reps',s.reps,1)}</div>
+    <div class="row">${f('セット数','sets',s.sets,1)}${f('セット間休憩(秒)','sr',s.sr,0)}<div></div></div></div>`).join('')||'<div class="empty">種目がありません</div>';
+}
+function menuTotal(){
+  const N=draft.length;let t=Math.max(0,+$('#mPrep').value||0);
+  draft.forEach((s,i)=>{for(let k=1;k<=s.sets;k++)for(let j=1;j<=s.reps;j++){t+=Math.max(1,s.w);
+    if(j<s.reps)t+=Math.max(0,s.r);else if(!(k===s.sets&&i===N-1))t+=Math.max(0,s.sr)}});
+  $('#mTotal').textContent=`${N}種目 ／ 合計 ${fmt(t)}`;
+}
+function pastSteps(){
+  const m=new Map();
+  logs.filter(l=>l.type==='gym').forEach(l=>{if(l.name&&!m.has(l.name))m.set(l.name,{name:l.name,tags:tagsOf(l),w:30,r:10,reps:5,sets:3,sr:60})});
+  menus.forEach(mn=>mn.steps.forEach(s=>{if(s.name)m.set(s.name,{...s})}));
+  return [...m.values()];
+}
+function allTags(){return tagMaster}
+function renderTagList(){
+  const cur=parseTags($('#gTag').value);
+  $('#gTagChips').innerHTML=(!allTags().length?'<span class="info" style="margin:0">「設定」タブでタグを追加できます</span>':'')+allTags().map(t=>`<button class="chip" data-tg="${esc(t)}" style="padding:4px 10px;font-size:12px;${cur.includes(t)?'border-color:var(--ac);color:var(--ac)':''}">${esc(t)}</button>`).join('');
+}
+function renderPast(){renderTagList();
+  const p=pastSteps();window.__past=p;
+  $('#pastChips').innerHTML=p.length?p.map((s,i)=>`<button class="chip" data-p="${i}">＋ ${esc(s.name)}</button>`).join(''):'<span class="info" style="margin:0">保存したメニューや記録した種目がここに並びます</span>';
+  $('#pastNames').innerHTML=p.map(s=>`<option value="${esc(s.name)}">`).join('');
+}
+$('#pastChips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const s=window.__past[+b.dataset.p];if(!s)return;
+  readDraft();if(draft.length===1&&!draft[0].name)draft=[];
+  draft.push({name:s.name,tags:[...(s.tags||[])],w:s.w,r:s.r,reps:s.reps,sets:s.sets,sr:s.sr});renderMenu();if(!running)resetTimer();persist();if(!curMenuId)toast('「'+s.name+'」を追加')});
+function renderMenu(){renderPast();
+  $('#mSteps').innerHTML=stepsHtml();menuTotal();
+  $('#menuChips').innerHTML=menus.length?menus.map(m=>`<button class="chip" data-id="${m.id}" style="${m.id===curMenuId?'border-color:var(--ac);color:var(--ac)':''}">${esc(m.name)}</button>`).join(''):'<span class="info" style="margin:0">まだ保存したメニューはありません</span>';
+  $('#mDel').classList.toggle('hide',!curMenuId);$('#mSaveAs').classList.toggle('hide',!curMenuId);$('#mSave').textContent=curMenuId?'上書き保存':'保存';
+}
+function readDraft(){
+  const num=(c,f,min)=>Math.max(min,parseInt(c.querySelector('[data-f='+f+']').value)||min);
+  $$('#mSteps [data-i]').forEach(c=>{const s=draft[+c.dataset.i];if(!s)return;
+    s.name=c.querySelector('[data-f=name]').value.trim();s.tags=parseTags(c.querySelector('[data-f=tags]').value);
+    s.w=num(c,'w',1);s.r=num(c,'r',0);s.reps=num(c,'reps',1);s.sets=num(c,'sets',1);s.sr=num(c,'sr',0)});
+}
+function persist(){
+  if(!curMenuId)return;const m=menus.find(x=>x.id===curMenuId);if(!m)return;
+  readDraft();const name=$('#mName').value.trim();if(!name||!draft.length)return;
+  if(menus.some(x=>x.id!==curMenuId&&x.name===name))return;
+  draft.forEach((s,i)=>{if(!s.name)s.name='種目'+(i+1)});
+  Object.assign(m,{name,prep:Math.max(0,+$('#mPrep').value||0),steps:JSON.parse(JSON.stringify(draft))});
+  saveMenus();renderPast();
+  $('#menuChips').innerHTML=menus.map(x=>`<button class="chip" data-id="${x.id}" style="${x.id===curMenuId?'border-color:var(--ac);color:var(--ac)':''}">${esc(x.name)}</button>`).join('');
+  toast('上書き保存しました ✓');
+}
+$('#mSteps').addEventListener('change',()=>{readDraft();menuTotal();if(!running)resetTimer();persist()});
+$('#mName').addEventListener('change',persist);
+$('#mPrep').addEventListener('change',()=>{menuTotal();if(!running)resetTimer();persist()});
+$('#mSteps').addEventListener('click',e=>{
+  const tg=e.target.closest('[data-tg]');
+  if(tg){readDraft();const st0=draft[+tg.closest('[data-i]').dataset.i],t=tg.dataset.tg;st0.tags=st0.tags.includes(t)?st0.tags.filter(x=>x!==t):[...st0.tags,t];renderMenu();persist();return}
+  const b=e.target.closest('[data-a]');if(!b)return;readDraft();
+  const i=+b.closest('[data-i]').dataset.i,a=b.dataset.a;
+  if(a==='rm')draft.splice(i,1);
+  else if(a==='up'&&i>0)[draft[i-1],draft[i]]=[draft[i],draft[i-1]];
+  else if(a==='dn'&&i<draft.length-1)[draft[i+1],draft[i]]=[draft[i],draft[i+1]];
+  renderMenu();if(!running)resetTimer();persist()});
+$('#mAdd').onclick=()=>{readDraft();const l=draft[draft.length-1];draft.push({name:'',tags:l?[...(l.tags||[])]:[],w:l?l.w:30,r:l?l.r:10,reps:l?l.reps:5,sets:l?l.sets:3,sr:l?l.sr:60});renderMenu();if(!running)resetTimer();persist()};
+$('#mNew').onclick=()=>{curMenuId=null;$('#mName').value='';draft=[{name:'',tags:[],w:30,r:10,reps:5,sets:3,sr:60}];renderMenu();if(!running)resetTimer()};
+$('#mSave').onclick=()=>{
+  readDraft();const name=$('#mName').value.trim();
+  if(!name){toast('メニュー名を入力してください');return}
+  if(!draft.length){toast('種目を追加してください');return}
+  draft.forEach((s,i)=>{if(!s.name)s.name='種目'+(i+1)});
+  const data={name,prep:Math.max(0,+$('#mPrep').value||0),steps:JSON.parse(JSON.stringify(draft))};
+  if(curMenuId&&menus.some(x=>x.id!==curMenuId&&x.name===name)){toast('同じ名前のメニューがあります');return}
+  let m=menus.find(x=>x.id===curMenuId)||menus.find(x=>x.name===name);
+  if(m){Object.assign(m,data)}else{m={id:Date.now(),...data};menus.push(m)}
+  curMenuId=m.id;saveMenus();renderMenu();toast('「'+name+'」を'+(curMenuId?'保存しました ✓':''));
+};
+$('#mSaveAs').onclick=()=>{
+  readDraft();const name=$('#mName').value.trim();
+  if(!name||menus.some(x=>x.name===name)){toast('新しい名前を入力してください');return}
+  draft.forEach((s,i)=>{if(!s.name)s.name='種目'+(i+1)});
+  const m={id:Date.now(),name,prep:Math.max(0,+$('#mPrep').value||0),steps:JSON.parse(JSON.stringify(draft))};
+  menus.push(m);curMenuId=m.id;saveMenus();renderMenu();toast('「'+name+'」を別名で保存しました ✓')};
+$('#menuChips').onclick=e=>{const b=e.target.closest('.chip');if(!b||!b.dataset.id)return;
+  const m=menus.find(x=>x.id===+b.dataset.id);if(!m)return;
+  if(running)pauseTimer();
+  curMenuId=m.id;$('#mName').value=m.name;$('#mPrep').value=m.prep;draft=JSON.parse(JSON.stringify(m.steps)).map(normStep);renderMenu();resetTimer();toast('「'+m.name+'」を読み込みました')};
+$('#mDel').onclick=()=>{const b=$('#mDel');
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に削除?';setTimeout(()=>{b.dataset.arm='';b.textContent='削除'},2500);return}
+  menus=menus.filter(x=>x.id!==curMenuId);saveMenus();curMenuId=null;b.dataset.arm='';b.textContent='削除';renderMenu();toast('削除しました')};
+renderMenu();
+resetTimer();
+
+/* ---- tag manager (settings) ---- */
+function tagUse(t){return logs.filter(l=>l.type==='gym'&&tagsOf(l).includes(t)).length+menus.reduce((a,m)=>a+m.steps.filter(x=>(x.tags||[]).includes(t)).length,0)}
+function mapTags(fn){
+  logs.forEach(l=>{if(l.type==='gym')l.tags=[...new Set(fn(tagsOf(l)))]});
+  menus.forEach(m=>m.steps.forEach(x=>{x.tags=[...new Set(fn(x.tags||[]))]}));
+  draft.forEach(x=>{x.tags=[...new Set(fn(x.tags||[]))]});
+  saveLogs();saveMenus();saveTags();
+}
+function renderTagMgr(){
+  const box=$('#tagMgr');
+  if(!tagMaster.length){box.innerHTML='<div class="empty" style="padding:10px 0">タグはまだありません</div>';return}
+  box.innerHTML=tagMaster.map((t,i)=>`<div class="setrow" data-i="${i}" style="gap:6px"><input type="text" value="${esc(t)}" data-f="tn" style="flex:1;padding:6px 8px"><small style="color:var(--sub);white-space:nowrap">${tagUse(t)}件</small><button class="chip" data-a="ren" style="padding:5px 10px;font-size:12px">変更</button><button class="chip" data-a="del" style="padding:5px 10px;font-size:12px;color:var(--danger)">削除</button></div>`).join('');
+}
+function addTagFromInput(){
+  const names=parseTags($('#newTag').value);
+  if(!names.length){toast('タグ名を入力してください');return}
+  let n=0;names.forEach(t=>{if(!tagMaster.includes(t)){tagMaster.push(t);n++}});
+  saveTags();$('#newTag').value='';renderTagMgr();toast(n?n+'件のタグを追加しました ✓':'すでに登録されています');
+}
+$('#bAddTag').onclick=addTagFromInput;
+$('#newTag').addEventListener('keydown',e=>{if(e.key==='Enter')addTagFromInput()});
+$('#tagMgr').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const row=b.closest('[data-i]'),old=tagMaster[+row.dataset.i];
+  if(b.dataset.a==='ren'){
+    const nv=parseTags(row.querySelector('[data-f=tn]').value)[0];
+    if(!nv){toast('タグ名を入力してください');return}
+    if(nv===old){toast('変更はありません');return}
+    if(tagMaster.includes(nv)){toast('同じ名前のタグがあります');return}
+    tagMaster=tagMaster.map(x=>x===old?nv:x);mapTags(a=>a.map(x=>x===old?nv:x));if(hTag===old)hTag=nv;
+    renderTagMgr();toast('「'+old+'」を「'+nv+'」に変更しました ✓');
+  }else{
+    if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に削除?';setTimeout(()=>{b.dataset.arm='';b.textContent='削除'},2500);return}
+    tagMaster=tagMaster.filter(x=>x!==old);mapTags(a=>a.filter(x=>x!==old));if(hTag===old)hTag='';
+    renderTagMgr();toast('「'+old+'」を削除しました');
+  }
+});
+
+/* ---- record ---- */
+let rtype='gym', curSets=[];
+$('#rDate').value=today();
+function gymNames(){return [...new Set(logs.filter(l=>l.type==='gym').map(l=>l.name))]}
+function refreshNames(){$('#gNames').innerHTML=gymNames().map(n=>`<option value="${esc(n)}">`).join('')}
+function lastOf(name){return logs.filter(l=>l.type==='gym'&&l.name===name).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)[0]}
+function setsText(sets){return sets.map(s=>s.w?`${s.w}kg×${s.r}`:`自重×${s.r}`).join(' / ')}
+function refreshPrev(){
+  refreshNames();renderTagList();
+  if(rtype==='gym'){const n=$('#gName').value.trim(),box=$('#gPrev'),l=n&&lastOf(n);
+    if(l){box.classList.remove('hide');box.innerHTML=`📌 前回（${l.date}）：${esc(setsText(l.sets))}`}else box.classList.add('hide')}
+  else{const l=logs.filter(x=>x.type==='run').sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)[0],box=$('#rPrev');
+    if(l){box.classList.remove('hide');box.innerHTML=`📌 前回（${l.date}）：${l.dist}km / ${fmt(l.sec)} / ペース ${pace(l.dist,l.sec)}`}else box.classList.add('hide')}
+}
+function pace(d,s){if(!d||!s)return '-';const p=s/d;return Math.floor(p/60)+"'"+pad(Math.round(p%60))+'"/km'}
+$('#gName').addEventListener('input',refreshPrev);
+$('#gTagChips').addEventListener('click',e=>{const b=e.target.closest('[data-tg]');if(!b)return;const cur=parseTags($('#gTag').value),t=b.dataset.tg;$('#gTag').value=(cur.includes(t)?cur.filter(x=>x!==t):[...cur,t]).join('、');renderTagList()});
+$('#gName').addEventListener('change',()=>{const l=lastOf($('#gName').value.trim());if(l&&tagsOf(l).length&&!$('#gTag').value)$('#gTag').value=tagsOf(l).join('、');renderTagList();if(l&&!$('#gW').value&&l.sets.length){const s=l.sets[l.sets.length-1];$('#gW').value=s.w;$('#gR').value=s.r}refreshPrev()});
+function renderSets(){$('#gSets').innerHTML=curSets.map((s,i)=>`<div class="setrow"><span>${i+1}セット：${s.w}kg × ${s.r}回</span><button data-i="${i}">✕</button></div>`).join('')}
+$('#gSets').onclick=e=>{const b=e.target.closest('button');if(!b)return;curSets.splice(+b.dataset.i,1);renderSets()};
+$('#bAddSet').onclick=()=>{const w=parseFloat($('#gW').value),r=parseInt($('#gR').value);
+  if(isNaN(w)||!r){toast('重量と回数を入力してください');return}curSets.push({w,r});renderSets();toast(curSets.length+'セット目を追加')};
+$('#bSave').onclick=()=>{
+  const date=$('#rDate').value||today(),memo=$('#rMemo').value.trim(),id=Date.now();
+  if(rtype==='gym'){
+    const name=$('#gName').value.trim();if(!name){toast('種目を入力してください');return}
+    const w=parseFloat($('#gW').value),r=parseInt($('#gR').value);
+    if(!curSets.length&&!isNaN(w)&&r)curSets.push({w,r});
+    if(!curSets.length){toast('セットを追加してください');return}
+    logs.push({id,type:'gym',date,name,tags:parseTags($('#gTag').value),sets:curSets,memo});curSets=[];renderSets();
+    $('#gW').value='';$('#gR').value='';
+  }else{
+    const dist=parseFloat($('#rDist').value),sec=(+$('#rMin').value||0)*60+(+$('#rSec').value||0);
+    if(!dist||!sec){toast('距離と時間を入力してください');return}
+    logs.push({id,type:'run',date,dist,sec,memo});$('#rDist').value='';$('#rMin').value='';$('#rSec').value='';$('#rPace').textContent='';
+  }
+  $('#rMemo').value='';saveLogs();refreshPrev();toast('保存しました ✓');
+};
+
+/* ---- history ---- */
+let gt='gym';
+$('#gChartName').onchange=renderChart;
+function weekKey(d){const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
+let hTag='';
+function baseLogs(){return logs.filter(l=>l.type==='gym'&&(hTag===''||(hTag==='__none'?!tagsOf(l).length:tagsOf(l).includes(hTag))))}
+$('#tagFilter').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;hTag=b.dataset.t;renderHist()};
+function renderHist(){
+  const gym=logs.filter(l=>l.type==='gym'),tags=allTags().filter(t=>gym.some(l=>tagsOf(l).includes(t))),noTag=gym.filter(l=>!tagsOf(l).length).length;
+  if(hTag!==''&&hTag!=='__none'&&!tags.includes(hTag))hTag='';
+  if(hTag==='__none'&&!noTag)hTag='';
+  const chip=(t,label,n)=>`<button class="chip" data-t="${esc(t)}" style="${hTag===t?'border-color:var(--ac);color:var(--ac);font-weight:700':''}">${esc(label)}${n!==undefined?' <small>'+n+'</small>':''}</button>`;
+  $('#tagFilter').innerHTML=(tags.length||noTag&&tags.length)?chip('','全体',gym.length)+tags.map(t=>chip(t,t,gym.filter(l=>tagsOf(l).includes(t)).length)).join('')+(noTag&&tags.length?chip('__none','タグなし',noTag):''):'';
+  const B=baseLogs(),now=new Date(),mk=now.getFullYear()+'-'+pad(now.getMonth()+1),wk=weekKey(today());
+  const month=B.filter(l=>l.date.startsWith(mk)),week=B.filter(l=>weekKey(l.date)===wk);
+  const setN=month.filter(l=>l.type==='gym').reduce((a,l)=>a+l.sets.length,0);
+  $('#stats').innerHTML=`<div class="stat"><b>${new Set(week.map(l=>l.date)).size}</b><span>今週の日数</span></div><div class="stat"><b>${new Set(month.map(l=>l.date)).size}</b><span>今月の日数</span></div>`+(`<div class="stat"><b>${setN}</b><span>今月のセット数</span></div>`);
+  $('#gSel').classList.toggle('hide',gt!=='gym');
+  const names=[...new Set(B.filter(l=>l.type==='gym').map(l=>l.name))];const sel=$('#gChartName'),cur=sel.value;
+  sel.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');if(names.includes(cur))sel.value=cur;
+  renderChart();
+  const sorted=[...B].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  if(!sorted.length){$('#list').innerHTML='<div class="empty">まだ記録がありません。<br>「記録」タブから追加しましょう。</div>';return}
+  let html='',last='';
+  sorted.forEach(l=>{
+    if(l.date!==last){html+=`<div class="date">${l.date}</div>`;last=l.date}
+    const body=l.type==='gym'?`<div class="t">💪 ${esc(l.name)}${tagsOf(l).map(t=>` <span style="font-size:11px;background:var(--card2);border-radius:8px;padding:2px 8px;color:var(--ac2);margin-left:4px">${esc(t)}</span>`).join('')}</div><div class="s">${esc(setsText(l.sets))}</div>`:`<div class="t">🏃 ${l.dist}km</div><div class="s">${fmt(l.sec)} / ペース ${pace(l.dist,l.sec)}</div>`;
+    html+=`<div class="log"><div class="h"><div>${body}${l.memo?`<div class="s">📝 ${esc(l.memo)}</div>`:''}</div><button class="del" data-id="${l.id}">削除</button></div></div>`;
+  });
+  $('#list').innerHTML=html;
+}
+$('#list').onclick=e=>{const b=e.target.closest('.del');if(!b)return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='本当に削除?';setTimeout(()=>{b.dataset.arm='';b.textContent='削除'},2500);return}
+  const did=+b.dataset.id;markDeleted(logs.find(l=>l.id===did));logs=logs.filter(l=>l.id!==did);saveLogs();renderHist()};
+
+function renderChart(){
+  const box=$('#chart');let pts=[],unit='',title='';
+  if(gt==='gym'){const n=$('#gChartName').value;
+    pts=baseLogs().filter(l=>l.type==='gym'&&l.name===n).sort((a,b)=>a.date.localeCompare(b.date)).map(l=>({x:l.date,y:Math.max(...l.sets.map(s=>s.w))}));
+    unit='kg';title='最大重量の推移'}
+  else{const m={};baseLogs().filter(l=>l.type==='run').forEach(l=>{const k=weekKey(l.date);m[k]=(m[k]||0)+l.dist});
+    pts=Object.keys(m).sort().slice(-12).map(k=>({x:k,y:+m[k].toFixed(2)}));unit='km';title='週ごとの走行距離'}
+  if(!pts.length){box.innerHTML='<div class="empty">グラフにできる記録がありません</div>';return}
+  pts=pts.slice(-20);
+  const W=520,H=190,L=34,R=10,T=14,B=26,mx=Math.max(...pts.map(p=>p.y))*1.15||1,mn=gt==='gym'?Math.min(0,...pts.map(p=>p.y)):0;
+  const X=i=>L+(pts.length===1?(W-L-R)/2:i*(W-L-R)/(pts.length-1)),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+  let s=`<div style="font-size:13px;margin-bottom:4px">${title}（${unit}）</div><svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#2b3644"/><text x="${L-4}" y="${y+3}" text-anchor="end">${v.toFixed(v<10?1:0)}</text>`}
+  if(gt==='run'){const bw=Math.min(28,(W-L-R)/pts.length*.6);pts.forEach((p,i)=>{const x=L+(i+.5)*(W-L-R)/pts.length,y=Y(p.y);s+=`<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${H-B-y}" rx="3" fill="#4cc38a"/><text x="${x}" y="${y-3}" text-anchor="middle" style="fill:#e8edf3">${p.y}</text><text x="${x}" y="${H-10}" text-anchor="middle">${p.x.slice(5)}</text>`})}
+  else{s+=`<polyline fill="none" stroke="#4cc38a" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p.y)).join(' ')}"/>`;
+    pts.forEach((p,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="#4cc38a"/>`;if(pts.length<=8||i%Math.ceil(pts.length/8)===0)s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle">${p.x.slice(5)}</text>`;if(pts.length<=8)s+=`<text x="${X(i)}" y="${Y(p.y)-8}" text-anchor="middle" style="fill:#e8edf3">${p.y}</text>`})}
+  box.innerHTML=s+'</svg>';
+}
+
+/* ---- export / import (すべてのデータ) ---- */
+function exportAll(){return JSON.stringify({v:2,logs,menus,tags:tagMaster,races:window.__pace?window.__pace.races():[]})}
+function importAll(text){
+  const a=JSON.parse(text);let n=0,mn=0;
+  const L=Array.isArray(a)?a:(Array.isArray(a.logs)?a.logs:null);
+  if(!L&&Array.isArray(a)===false&&!a.menus&&!a.tags&&!a.races)throw 0;
+  const ids=new Set(logs.map(l=>l.id));
+  (L||[]).forEach(l=>{if(l&&l.id&&l.date&&!ids.has(l.id)&&!(l.id in delMap)){if(l.type==='gym'){l.tags=tagsOf(l);delete l.tag}logs.push(l);ids.add(l.id);n++}});
+  if(!Array.isArray(a)){
+    (a.menus||[]).forEach(m=>{if(m&&m.name&&Array.isArray(m.steps)&&!menus.some(x=>x.name===m.name)){m.steps=m.steps.map(normStep);if(menus.some(x=>x.id===m.id))m.id=Date.now()+mn;menus.push(m);mn++}});
+    (a.tags||[]).forEach(t=>{if(t&&!tagMaster.includes(t))tagMaster.push(t)});
+    if(window.__pace&&Array.isArray(a.races)){const cur=window.__pace.races(),add=a.races.filter(r=>r&&r.name&&!cur.some(x=>x.name===r.name));if(add.length)window.__pace.setRaces(cur.concat(add))}
+  }
+  logs.filter(l=>l.type==='gym').flatMap(tagsOf).forEach(t=>{if(!tagMaster.includes(t))tagMaster.push(t)});
+  saveTags();saveMenus();saveLogs();renderMenu();renderHist();if(window.__pace)window.__pace.refresh();
+  return {logs:n,menus:mn};
+}
+$('#bExport').onclick=async()=>{const t=exportAll();
+  try{await navigator.clipboard.writeText(t);toast('すべてのデータをコピーしました')}catch(e){$('#ioArea').classList.remove('hide');$('#ioArea').value=t;$('#ioArea').select();toast('下の文字をコピーしてください')}};
+$('#bImport').onclick=()=>{$('#ioArea').classList.remove('hide');$('#bDoImport').classList.remove('hide');$('#ioArea').value=''};
+$('#bDoImport').onclick=()=>{try{const r=importAll($('#ioArea').value);toast('復元しました（記録'+r.logs+'件・メニュー'+r.menus+'件を追加）');$('#ioArea').classList.add('hide');$('#bDoImport').classList.add('hide')}catch(e){toast('データの形式が正しくありません')}};
+refreshNames();
+
+
+/* ================= 同期(claude.ai上でだけ動く) ================= */
+function setSyncMsg(t){const e=$('#syncSt');if(e)e.textContent=t}
+function hasLocalPrefs(){return menus.length>0||tagMaster.length>0||(window.__pace&&window.__pace.races().length>0)}
+function monthOf(l){return String(l.date||'').slice(0,7)}
+function byId(a,b){return a.id<b.id?-1:a.id>b.id?1:0}
+function applyPrefs(rp){
+  menus=(rp.menus||[]).map(m=>({...m,steps:(m.steps||[]).map(normStep)}));
+  tagMaster=Array.isArray(rp.tags)?rp.tags:[];
+  if(window.__pace)window.__pace.setRaces(Array.isArray(rp.races)?rp.races:[],true);
+  if(curMenuId&&!menus.some(m=>m.id===curMenuId))curMenuId=null;
+  st.set('tt_menus',menus);st.set('tt_tags',tagMaster);
+}
+function unionPrefs(rp){
+  (rp.menus||[]).forEach(m=>{if(m&&m.name&&!menus.some(x=>x.name===m.name)){if(menus.some(x=>x.id===m.id))m.id=Date.now()+Math.floor(Math.random()*1000);m.steps=(m.steps||[]).map(normStep);menus.push(m)}});
+  (rp.tags||[]).forEach(t=>{if(t&&!tagMaster.includes(t))tagMaster.push(t)});
+  if(window.__pace){const cur=window.__pace.races(),add=(rp.races||[]).filter(r=>r&&r.name&&!cur.some(x=>x.name===r.name));if(add.length)window.__pace.setRaces(cur.concat(add),true)}
+  st.set('tt_menus',menus);st.set('tt_tags',tagMaster);
+}
+function onDocs(snap){
+  const remote={};snap.docs.forEach(d=>{remote[d.id]=d.data()||{}});
+  Sync.remote=remote;
+  let ui=false;
+  const rp=remote.prefs;
+  if(rp&&Array.isArray(rp.menus)){
+    if(prefsTs()===0&&hasLocalPrefs()){unionPrefs(rp);st.set('tt_prefs_ts',Date.now());ui=true}
+    else if((rp.ts||0)>prefsTs()){applyPrefs(rp);st.set('tt_prefs_ts',rp.ts||Date.now());ui=true}
+  }else if(!rp&&prefsTs()===0&&hasLocalPrefs()){st.set('tt_prefs_ts',Date.now())}
+  /* 記録: 追加は両方を合わせ、削除は印(墓標)で伝える */
+  const rl=[];let dchg=false;
+  Object.keys(remote).forEach(k=>{
+    if(k.indexOf('logs_')!==0)return;
+    (remote[k].logs||[]).forEach(l=>rl.push(l));
+    (remote[k].deleted||[]).forEach(x=>{if(x&&x.id!==undefined&&!(x.id in delMap)){delMap[x.id]=x.m||'';dchg=true}});
+  });
+  if(dchg)saveDel();
+  const mp=new Map();
+  logs.forEach(l=>{if(!(l.id in delMap))mp.set(l.id,l)});
+  rl.forEach(r=>{
+    if(!r||r.id===undefined||(r.id in delMap))return;
+    const l=mp.get(r.id);
+    if(!l||(r.u||0)>(l.u||0))mp.set(r.id,r);
+  });
+  const merged=[...mp.values()].sort(byId);
+  const cur=[...logs].sort(byId);
+  if(JSON.stringify(merged)!==JSON.stringify(cur)){
+    logs=merged;logs.forEach(l=>{Sync.sig[l.id]=logSig(l)});st.set('tt_logs',logs);ui=true;
+  }
+  if(ui)refreshAll();
+  syncSoon();
+}
+function refreshAll(){
+  try{renderMenu();renderTagMgr();renderHist();refreshNames();if(window.__pace)window.__pace.refresh()}catch(e){}
+}
+async function flushSync(){
+  if(!Sync.on||!Sync.col)return;
+  if(Sync.busy){Sync.again=true;return}
+  Sync.busy=true;Sync.last=Date.now();
+  try{
+    const pts=prefsTs(),rp=Sync.remote.prefs;
+    if(pts>0&&(!rp||pts>(rp.ts||0))){
+      const payload={menus:JSON.parse(JSON.stringify(menus)),tags:[...tagMaster],races:window.__pace?JSON.parse(JSON.stringify(window.__pace.races())):[],ts:pts};
+      await Sync.col.doc('prefs').set(payload);
+      Sync.remote.prefs=payload;
+    }
+    const months=new Set(logs.map(monthOf));
+    Object.keys(Sync.remote).forEach(k=>{if(k.indexOf('logs_')===0)months.add(k.slice(5))});
+    Object.keys(delMap).forEach(id=>{if(delMap[id])months.add(delMap[id])});
+    for(const m of months){
+      if(!m)continue;
+      const mine=logs.filter(l=>monthOf(l)===m).sort(byId);
+      const del=Object.keys(delMap).filter(id=>delMap[id]===m).map(id=>({id:isNaN(+id)?id:+id,m})).sort(byId);
+      const r=Sync.remote['logs_'+m];
+      const rj=r?JSON.stringify({logs:[...(r.logs||[])].sort(byId),deleted:[...(r.deleted||[])].sort(byId)}):'';
+      const lj=JSON.stringify({logs:mine,deleted:del});
+      if(rj!==lj&&(mine.length||del.length)){
+        const payload=JSON.parse(lj);
+        await Sync.col.doc('logs_'+m).set(payload);
+        Sync.remote['logs_'+m]=payload;
+      }
+    }
+  }catch(e){setSyncMsg('同期に失敗しました。通信状態を確認してください(この端末には保存されています)')}
+  Sync.busy=false;
+  if(Sync.again){Sync.again=false;flushSync()}
+}
+(async function initSync(){
+  try{
+    if(!window.claude||typeof window.claude.use!=='function')return;
+    const db=await window.claude.use('db'),user=await window.claude.use('user');
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    Sync.col=db.collection('data/users/'+id);
+    const timer=setTimeout(()=>setSyncMsg('同期サーバーに接続できていません(この端末の保存は有効です)'),10000);
+    Sync.col.onSnapshot(snap=>{clearTimeout(timer);Sync.on=true;setSyncMsg('☁ claude.aiで同期中(PCとスマホで共通)');onDocs(snap)},
+      ()=>{clearTimeout(timer);Sync.on=false;setSyncMsg('同期できませんでした。この端末にだけ保存されます')});
+  }catch(e){}
+})();
+
+/* ランニングは別ページに分けたので、保存済みのレース情報だけ、そのまま同期・書き出しに通す */
+(function(){
+  var K="tt_pace_v1";
+  function get(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return {}}}
+  window.__pace={
+    races:function(){return get().races||[]},
+    setRaces:function(r){try{var o=get();o.races=r;localStorage.setItem(K,JSON.stringify(o))}catch(e){}},
+    refresh:function(){}
+  };
+})();
+
+/* ---- オフラインでも開けるようにする(Webアプリ版) ---- */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
