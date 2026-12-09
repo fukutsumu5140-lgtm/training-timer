@@ -203,6 +203,11 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 <!-- ============ 設定 ============ -->
 <section id="v-set" class="hide">
   <div class="card">
+    <div style="font-weight:700;margin-bottom:6px">🔊 サウンド</div>
+    <label style="display:flex;align-items:center;gap:10px;font-size:15px;color:var(--tx);margin:0"><input type="checkbox" id="optTick" style="width:22px;height:22px;flex:none"> 時計の音（カチカチ）をならす</label>
+    <div class="info" style="text-align:left;margin:6px 0 0">タイマーが動いている間、1秒ごとに鳴ります。終了前の3・2・1のお知らせ音は、この設定に関係なく鳴ります。</div>
+  </div>
+  <div class="card">
     <div style="font-weight:700;margin-bottom:4px">🏷 タグの管理</div>
     <div class="info" style="text-align:left;margin-bottom:8px">ここで追加したタグを、メニューの種目や記録でボタンから選べます。</div>
     <div class="row"><input type="text" id="newTag" placeholder="新しいタグ（例：脚、体幹）" autocomplete="off" style="flex:3"><button class="btn sm" id="bAddTag" style="flex:1">追加</button></div>
@@ -269,6 +274,15 @@ function beep(freq=880,dur=.15,vol=.3){
     g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
     o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}catch(e){}
 }
+let tickOn=st.get('tt_tick',true)!==false;
+function tickSound(alt){
+  if(!tickOn)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type='triangle';o.frequency.value=alt?1500:1100;
+    g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.06)}catch(e){}
+}
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let wl=null;
 async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -278,7 +292,7 @@ function unlock(){try{wl&&wl.release();wl=null}catch(e){}}
 let draft=[{name:'スクワット',tags:[],w:30,r:10,reps:5,sets:3,sr:60},{name:'腕立て伏せ',tags:[],w:30,r:10,reps:5,sets:3,sr:60}], curMenuId=null;
 const normStep=s=>{s=s.reps!==undefined?s:{name:s.name,w:s.w,r:s.r,reps:s.n||1,sets:1,sr:s.r};s.tags=tagsOf(s);delete s.tag;return s};
 let sessStart=0,sessMs=0,sess=null;
-let mode='menu', phases=[], idx=0, endAt=0, remMs=0, running=false, tick=null, lastBeep=-1;
+let mode='menu', phases=[], idx=0, endAt=0, remMs=0, running=false, tick=null, lastBeep=-1, lastTick=-1;
 const stage=$('#stage');
 
 function build(){
@@ -314,7 +328,7 @@ function startTimer(){
   if(running)return;
   if(!phases.length||idx>=phases.length)resetTimer();
   if(!remMs)remMs=phases[idx].sec*1000;
-  endAt=Date.now()+remMs;running=true;lastBeep=-1;lock();beep(660,.1);sessStart=Date.now();if(!sess)sess=newSession();$('#doneBox').classList.add('hide');
+  endAt=Date.now()+remMs;running=true;lastBeep=-1;lastTick=-1;lock();beep(660,.1);sessStart=Date.now();if(!sess)sess=newSession();$('#doneBox').classList.add('hide');
   $('#bStart').textContent='一時停止';tick=setInterval(loop,100);show();
 }
 function pauseTimer(){
@@ -322,10 +336,11 @@ function pauseTimer(){
 }
 function loop(){
   const rem=endAt-Date.now(),s=Math.ceil(rem/1000);
+  if(s>3&&s!==lastTick){lastTick=s;tickSound(s%2)}
   if(s<=3&&s>=1&&s!==lastBeep){lastBeep=s;beep(700,.1)}
   if(rem<=0){
     countRep(phases[idx]);
-    idx++;lastBeep=-1;
+    idx++;lastBeep=-1;lastTick=-1;
     if(idx>=phases.length){finish();return}
     const p=phases[idx];remMs=p.sec*1000;endAt=Date.now()+remMs;
     beep(p.k==='work'?1200:600,.35,.4);vib(p.k==='work'?[200,80,200]:[300]);
@@ -512,6 +527,8 @@ function addTagFromInput(){
   let n=0;names.forEach(t=>{if(!tagMaster.includes(t)){tagMaster.push(t);n++}});
   saveTags();$('#newTag').value='';renderTagMgr();toast(n?n+'件のタグを追加しました ✓':'すでに登録されています');
 }
+$('#optTick').checked=tickOn;
+$('#optTick').addEventListener('change',()=>{tickOn=$('#optTick').checked;st.set('tt_tick',tickOn);if(tickOn){tickSound(0);setTimeout(()=>tickSound(1),500)}toast(tickOn?'時計の音をオンにしました':'時計の音をオフにしました')});
 $('#bAddTag').onclick=addTagFromInput;
 $('#newTag').addEventListener('keydown',e=>{if(e.key==='Enter')addTagFromInput()});
 $('#tagMgr').addEventListener('click',e=>{
